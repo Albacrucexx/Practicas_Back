@@ -19,10 +19,10 @@ type Book = {
 
 let books: Book[] = [
   {
-    _id: "60f5c2d3e1b8a12b4c9d6e7f",
+    _id: crypto.randomUUID(),
     title: "string",
     author: "string",
-    pages: 123,
+    pages: 223,
     createdAt: "2024-10-30T14:23:01.123Z",
     updatedAt: "2024-10-30T14:23:01.123Z",
   },
@@ -41,31 +41,13 @@ app.get("/", (_req, res) => {
 });
 
 app.get("/api/books", (_req, res) => {
-  res.status(200).json([
-    {
-      _id: "60f5c2d3e1b8a12b4c9d6e7f",
-      title: "string",
-      author: "string",
-      pages: 123,
-      createdAt: "2024-10-30T14:23:01.123Z",
-      updatedAt: "2024-10-30T14:23:01.123Z",
-    },
-    {
-      _id: "60f5c2d3e1b8a12b4c9d6e80",
-      title: "Otro libro",
-      author: "Autor X",
-      pages: 250,
-      createdAt: "2024-10-30T14:24:15.456Z",
-      updatedAt: "2024-10-30T14:24:15.456Z",
-    },
-  ]);
+  res.status(200).json(books);
 });
 
 app.get("/api/books/:id", (req, res) => {
   try {
     const id = req.params.id;
     const book = books.find((b) => b._id === id);
-
     if (book) {
       res.json(book);
     } else {
@@ -79,7 +61,6 @@ app.get("/api/books/:id", (req, res) => {
 app.post("/api/books", (req, res) => {
   try {
     const { title, author, pages } = req.body;
-
     if (
       typeof title !== "string" ||
       typeof author !== "string" ||
@@ -87,16 +68,15 @@ app.post("/api/books", (req, res) => {
     ) {
       return res.status(400).json({ message: "Bad Request" });
     }
-
+    const now = new Date().toISOString();
     const newBook: Book = {
-      _id: "60f5c2d3e1b8a12b4c9d6e7f",
-      title: "string",
-      author: "string",
+      _id: crypto.randomUUID(),
+      title,
+      author,
       pages,
-      createdAt: "2024-10-30T14:23:01.123Z",
-      updatedAt: "2024-10-30T14:23:01.123Z",
+      createdAt: now,
+      updatedAt: now,
     };
-
     books.push(newBook);
     res.status(201).json(newBook);
   } catch {
@@ -108,20 +88,17 @@ app.put("/api/books/:id", (req, res) => {
   try {
     const id = req.params.id;
     const index = books.findIndex((b) => b._id === id);
-
     if (index === -1) {
       return res.status(404).json({ message: "Not found" });
     }
-
+    const { title, author, pages } = req.body;
     const updatedBook: Book = {
-      _id: "60f5c2d3e1b8a12b4c9d6e7f",
-      title: "string actualizado",
-      author: "autor actualizado",
-      pages: 300,
-      createdAt: "2024-10-30T14:23:01.123Z",
-      updatedAt: "2024-10-30T15:00:45.789Z",
+      ...books[index],
+      title: title || books[index].title,
+      author: author || books[index].author,
+      pages: pages || books[index].pages,
+      updatedAt: new Date().toISOString(),
     };
-
     books[index] = updatedBook;
     res.status(200).json(updatedBook);
   } catch {
@@ -133,11 +110,9 @@ app.delete("/api/books/:id", (req, res) => {
   try {
     const id = req.params.id;
     const exists = books.some((b) => b._id === id);
-
     if (!exists) {
       return res.status(404).json({ message: "Not found" });
     }
-
     books = books.filter((b) => b._id !== id);
     res.status(200).json({ message: "Deleted successfully" });
   } catch {
@@ -147,34 +122,33 @@ app.delete("/api/books/:id", (req, res) => {
 
 async function testApi() {
   const baseURL = "http://localhost:3000";
-
   try {
     const get1 = await axios.get(`${baseURL}/api/books`);
     console.log("Libros iniciales:", get1.data);
-
     const post = await axios.post(`${baseURL}/api/books`, {
       title: "string",
       author: "string",
       pages: 123,
     });
     console.log("Libro creado:", post.data);
-
-    const put = await axios.put(`${baseURL}/api/books/60f5c2d3e1b8a12b4c9d6e7f`, {
-      title: "string actualizado",
-      author: "autor actualizado",
-      pages: 300,
-    });
+    const put = await axios.put(
+      `${baseURL}/api/books/${books[0]._id}`,
+      {
+        title: "string actualizado",
+        author: "autor actualizado",
+        pages: 300,
+      }
+    );
     console.log("Libro actualizado:", put.data);
-
-    const del = await axios.delete(`${baseURL}/api/books/60f5c2d3e1b8a12b4c9d6e7f`);
+    const del = await axios.delete(`${baseURL}/api/books/${books[0]._id}`);
     console.log(del.data);
   } catch (error) {
     console.log("Error en testApi:", error);
   }
 }
 
-app.listen(port, () => {
-  console.log(`Servidor en http://localhost:${port}`);
+app.listen(port, "0.0.0.0", () => {
+  console.log(`Servidor en http://0.0.0.0:${port}`);
   setTimeout(() => {
     testApi();
   }, 1000);
